@@ -13,21 +13,19 @@ class MLP(nn.Module):
         self.fc3 = nn.Sequential(nn.Linear(16, 32), nn.ReLU())
         self.fc4 = nn.Sequential(nn.Linear(32, 64), nn.ReLU())
         self.fc5 = nn.Sequential(nn.Linear(64, 128), nn.ReLU())
-        self.fc6 = nn.Sequential(nn.Linear(128, 64), nn.ReLU()) # Sixth fully connected layer
-        self.fc7 = nn.Sequential(nn.Linear(64, 32), nn.ReLU()) # Seventh fully connected layer
-        self.fc10 = nn.Linear(32, num_classes) # Final output layer
-        self.double()
+        self.fc6 = nn.Sequential(nn.Linear(128, 64), nn.ReLU()) 
+        self.fc7 = nn.Sequential(nn.Linear(64, 32), nn.ReLU()) 
     def forward(self, x):
         out = self.fc1(x)
         out = self.fc2(out)
         out = self.fc3(out)
         out = self.fc4(out)
-        out = self.dropout(out) # Apply dropout for regularization
+        out = self.dropout(out)
         out = self.fc5(out)
-        out = self.fc6(out) # Pass through sixth fully connected layer
-        out = self.fc7(out) # Pass through seventh fully connected layer
-        out = self.dropout(out) # Apply dropout for regularization
-        out = self.fc10(out) # Pass through final output layer
+        out = self.fc6(out)
+        out = self.fc7(out)
+        out = self.dropout(out)
+        out = self.fc10(out)
         out = self.dropout(out)
         out = self.Softmax(out)
-        return out # Return the output of the network
+        return out
