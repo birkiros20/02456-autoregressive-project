@@ -32,7 +32,7 @@ for i in range(len(train_data)):
     length = train_data[i][3]
     new_sequence, new_label_list = [], []
     for j in range(0, len(sequence)-3, 3):  # Slice list in steps of n
-        new_sequence.append(sequence[j:j + 3])
+        new_sequence.append(sequence[j:j + 3].to(torch.float32))  # Append the slice to the new list
         new_label = sequence[j+3]
         new_label_list.append(new_label)
     new_sequence_list.append(new_sequence)
@@ -47,11 +47,11 @@ for i in range(len(new_sequence_list)):
     train_data_new.append(pair)
 
 
-train_loader = DataLoader(train_data_new, batch_size=32, shuffle=True)
-val_loader = DataLoader(val_data, batch_size=32, shuffle=False)
-test_loader = DataLoader(test_data, batch_size=32, shuffle=False)
+train_loader = DataLoader(train_data_new, batch_size=16384, shuffle=True)
+val_loader = DataLoader(val_data, batch_size=16384, shuffle=False)
+test_loader = DataLoader(test_data, batch_size=16384, shuffle=False)
 
-model = MLP(input_channels=3, num_classes=20)
+model = MLP(input_channels=3, num_classes=24)
 
 lr = 0.001
 
