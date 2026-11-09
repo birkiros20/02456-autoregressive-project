@@ -25,7 +25,5 @@ class MLP(nn.Module):
         out = self.fc6(out)
         out = self.fc7(out)
         out = self.dropout(out)
-        out = self.fc10(out)
-        out = self.dropout(out)
         out = self.Softmax(out)
         return out
