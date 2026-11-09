@@ -8,7 +8,8 @@ import torchvision
 from protgen.models import MLP
 from protgen.data import ProteinDataset
 
-
+#Try and run on cuda
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
 train_data = ProteinDataset("data/train.csv")
@@ -52,6 +53,8 @@ val_loader = DataLoader(val_data, batch_size=16384, shuffle=False)
 test_loader = DataLoader(test_data, batch_size=16384, shuffle=False)
 
 model = MLP(input_channels=3, num_classes=24)
+
+model.to(device)
 
 lr = 0.001
 
