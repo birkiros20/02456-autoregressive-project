@@ -39,6 +39,7 @@ for i in range(len(train_data)):
     new_sequence_list.append(new_sequence)
     new_label_list_list.append(new_label_list)
 
+print(new_label_list_list[0])
 
 new_sequence_list = [x for xs in new_sequence_list for x in xs]
 new_label_list_list = [x for xs in new_label_list_list for x in xs]
