@@ -1,0 +1,17 @@
+make an embedding model setup to learn correlation (add in model or new model)
+
+fix encoding
+
+fix dataloading
+
+test model
+
+update train to work with different models
+
+finalize model structure
+
+add performance metrics
+
+train models (hpc????)
+
+plot performance
