@@ -70,16 +70,16 @@ class Transformer(nn.Module):
     def __init__(self, d_model, num_heads, d_ff, dropout):
         super(Transformer, self).__init__()
         self.decoder = DecoderLayer(d_model, num_heads, d_ff, dropout)
-        self.linear = nn.Linear(d_model, 23)
-        self.softmax = nn.Softmax(dim = 1)
+        self.linear = nn.Linear(d_model, 24)
+        self.embedding = nn.Embedding(24, d_model)
 
     def forward(self, x, num_heads):
+        x = self.embedding(x)
         x = self.decoder(x, num_heads, 100, 0.1)
         x = self.decoder(x, num_heads, 100, 0.1)
         x = self.decoder(x, num_heads, 100, 0.1)
         x = self.decoder(x, num_heads, 100, 0.1)
         x = self.decoder(x, num_heads, 100, 0.1)
-        x = self.linear(x,23)
-        x = self.softmax(dim = 1)
+        x = self.linear(x,24)
         return x
     

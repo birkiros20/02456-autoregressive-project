@@ -3,11 +3,11 @@ import torch
 from torch import nn
 import torch.nn.functional as F
 from torchvision import datasets, transforms
-from torch.utils.data import DataLoader, Dataset, Subset
+from torch.utils.data import DataLoader, Dataset, Subset, TensorDataset
 import torchvision
 from protgen.models import MLP
 from protgen.data import ProteinDataset
-
+from itertools import batched
 #Try and run on cuda
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -24,36 +24,36 @@ test_data = ProteinDataset("data/test.csv")
     # length: The length of the protein sequence at the given index.
 
 # The length of the sequence varies, so we have to split it up in batches of length 3
-new_sequence_list = []
-new_label_list_list = []
-for i in range(len(train_data)):
-    sequence = train_data[i][0]
-    shifted = train_data[i][1]
-    Class = train_data[i][2]
-    length = train_data[i][3]
-    new_sequence, new_label_list = [], []
-    for j in range(0, len(sequence)-3, 3):  # Slice list in steps of n
-        new_sequence.append(sequence[j:j + 3].to(torch.float32))  # Append the slice to the new list
-        new_label = sequence[j+3]
-        new_label_list.append(new_label)
-    new_sequence_list.append(new_sequence)
-    new_label_list_list.append(new_label_list)
+sequence = train_data[:][0]
+shifted = train_data[:][1]
+Class = train_data[:][2]
+length = train_data[:][3]
+sequence_length = 3
+sequences = sequence.unfold(1, sequence_length, 1)[:, :-1]
+label = sequence[:, sequence_length:]
+train_data_new = TensorDataset(sequences, label)
 
-print(new_label_list_list[0])
+val_sequence = val_data[:][0]
+val_shifted = val_data[:][1]
+val_Class = val_data[:][2]
+val_length = val_data[:][3]
+vaL_sequences = val_sequence.unfold(1, sequence_length, 1)[:, :-1]
+val_label = val_sequence[:, sequence_length:]
+val_data_new = TensorDataset(vaL_sequences, val_label)
 
-new_sequence_list = [x for xs in new_sequence_list for x in xs]
-new_label_list_list = [x for xs in new_label_list_list for x in xs]
-train_data_new = []
-for i in range(len(new_sequence_list)):
-    pair = (new_sequence_list[i],new_label_list_list[i])
-    train_data_new.append(pair)
-
+test_sequence = test_data[:][0]
+test_shifted = test_data[:][1]
+test_Class = test_data[:][2]
+test_length = test_data[:][3]
+test_sequences = test_sequence.unfold(1, sequence_length, 1)[:, :-1]
+test_label = test_sequence[:, sequence_length:]
+test_data_new = TensorDataset(test_sequences, test_label)
 
 train_loader = DataLoader(train_data_new, batch_size=16384, shuffle=True)
-val_loader = DataLoader(val_data, batch_size=16384, shuffle=False)
-test_loader = DataLoader(test_data, batch_size=16384, shuffle=False)
+val_loader = DataLoader(val_data_new, batch_size=16384, shuffle=False)
+test_loader = DataLoader(test_data_new, batch_size=16384, shuffle=False)
 
-model = MLP(input_channels=3, num_classes=24)
+model = MLP(sequence_length=3, num_classes=24)
 
 model.to(device)
 
@@ -69,16 +69,12 @@ for epoch in range(num_epochs):
     for batch_idx, (data, target) in enumerate(train_loader):
         optimizer.zero_grad()
         output = model(data)
-        loss = loss_function(output, target)
+        loss = loss_function(output.reshape(-1, 24), target.reshape(-1))
         loss.backward()
         optimizer.step()
-
     #validation
-    # model.eval()
-    # with torch.no_grad():
-    #     for batch_idx, (data, target) in enumerate(val_loader):
-    #         output = model(data)
-    #         loss = loss_function(output, target)
-
-    if epoch % 10 == 0:
-        print(f'Epoch [{epoch + 1}/{num_epochs}]') 
+    model.eval()
+    with torch.no_grad():
+        for batch_idx, (data, target) in enumerate(val_loader):
+            output = model(data)
+            val_loss = loss_function(output.reshape(-1, 24), target.reshape(-1))
