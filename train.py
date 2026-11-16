@@ -31,6 +31,8 @@ length = train_data[:][3]
 sequence_length = 3
 sequences = sequence.unfold(1, sequence_length, 1)[:, :-1]
 label = sequence[:, sequence_length:]
+print("shape of sequences: ", sequences.shape)
+print("shape of label: ", label.shape)
 train_data_new = TensorDataset(sequences, label)
 
 val_sequence = val_data[:][0]

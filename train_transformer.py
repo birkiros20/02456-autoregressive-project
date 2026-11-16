@@ -23,6 +23,35 @@ test_data = ProteinDataset("data/test.csv")
     # y: An integer id representing the protein family at the given index.
     # length: The length of the protein sequence at the given index.
 
+sequence = train_data[:][0]
+shifted = train_data[:][1]
+Class = train_data[:][2]
+length = train_data[:][3]
+sequence_list = []
+label_list = []
+
+#split into each new sequence shape is  torch.Size([16020, 129])
+for i in range(sequence.shape[0]):
+    current_sequence = sequence[i, :]
+    for j in range(len(current_sequence)-2):
+        split_sequence = current_sequence[:j+1]
+        label = current_sequence[j+2]
+        sequence_list.append(split_sequence)
+        label_list.append(label)
+print(sequence_list[5])
+print(label_list[5])
+
+#convert to tensor
+sequence_list = torch.tensor(sequence_list)
+label_list = torch.tensor(label_list)
+
+print("shape of sequence_list: ", sequence_list.shape)
+print("shape of label_list: ", label_list.shape)
+train_data_new = TensorDataset(sequence_list, label_list)
+
+#label = sequence[:, sequence_length:]
+#train_data_new = TensorDataset(sequences, label)
+
 
 train_loader = DataLoader(train_data, batch_size=16384, shuffle=True)
 val_loader = DataLoader(val_data, batch_size=16384, shuffle=False)
