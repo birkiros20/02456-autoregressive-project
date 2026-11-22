@@ -3,41 +3,31 @@ from torch import nn
 import torch
 import torch.nn.functional as F
 import math
-def attention(query, key, value, dropout=None):
-    "Compute 'Scaled Dot Product Attention'"
+def attention(query, key, value, mask=None, dropout=None):
     d_k = query.size(-1)
     scores = torch.matmul(query, key.transpose(-2, -1)) / math.sqrt(d_k)
+    if mask is not None:
+        scores = scores.masked_fill(mask == 0, -1e9)
     p_attn = F.softmax(scores, dim = -1)
     if dropout is not None:
         p_attn = dropout(p_attn)
     return torch.matmul(p_attn, value), p_attn
 
 class MultiHeadedAttention(nn.Module):
-    """A simple Multi-head attention layer."""
     def __init__(self, h, d_model, dropout=0.1):
-        "Take in model size and number of heads."
         super(MultiHeadedAttention, self).__init__()
-        assert d_model % h == 0
-        # We assume d_v always equals d_k
         self.d_k = d_model // h
         self.h = h
         self.linears = nn.ModuleList([nn.Linear(d_model, d_model) for _ in range(4)])
         self.attn = None # store the attention maps
         self.dropout = nn.Dropout(p=dropout)
 
-    def forward(self, query, key, value):
+    def forward(self, query, key, value, mask=None):
         nbatches = query.size(0)
-
-        # 1) Do all the linear projections in batch from d_model => h x d_k 
         query, key, value = [l(x).view(nbatches, -1, self.h, self.d_k).transpose(1, 2) for l, x in zip(self.linears, (query, key, value))]
-
-        # 2) Apply attention on all the projected vectors in batch. 
-        x, self.attn = attention(query, key, value, dropout=self.dropout)
-
-        # 3) "Concat" using a view and apply a final linear. 
+        x, self.attn = attention(query, key, value, mask=mask, dropout=self.dropout)
         x = x.transpose(1, 2).contiguous().view(nbatches, -1, self.h * self.d_k)
         return self.linears[-1](x)
-
 
 class PositionWiseFeedForward(nn.Module):
     def __init__(self, d_model, d_ff):
@@ -52,7 +42,7 @@ class PositionWiseFeedForward(nn.Module):
 class DecoderLayer(nn.Module):
     def __init__(self, d_model, num_heads, d_ff, dropout):
         super(DecoderLayer, self).__init__()
-        self.self_attn = MultiHeadedAttention(num_heads, d_model)
+        self.self_attn = MultiHeadedAttention(num_heads, d_model, dropout)
         self.feed_forward = PositionWiseFeedForward(d_model, d_ff)
         self.norm1 = nn.LayerNorm(d_model)
         self.norm3 = nn.LayerNorm(d_model)
@@ -67,19 +57,23 @@ class DecoderLayer(nn.Module):
 
 
 class Transformer(nn.Module):
-    def __init__(self, d_model, num_heads, d_ff, dropout):
+    def __init__(self, d_model, num_heads, d_ff, dropout, num_layers, vocab_size, device):
         super(Transformer, self).__init__()
-        self.decoder = DecoderLayer(d_model, num_heads, d_ff, dropout)
-        self.linear = nn.Linear(d_model, 24)
-        self.embedding = nn.Embedding(24, d_model)
+        self.linear = nn.Linear(d_model, vocab_size)
+        self.embedding = nn.Embedding(vocab_size, d_model)
+        self.positional_encoding = nn.Embedding(129, d_model)
+        self.dropout = nn.Dropout(dropout)
+        self.decode_layers = nn.ModuleList([DecoderLayer(d_model, num_heads, d_ff, dropout) for _ in range(num_layers)])
+        self.causal_mask = torch.tril(torch.ones(129, 129, dtype=torch.bool)).to(device)
 
-    def forward(self, x, num_heads):
-        x = self.embedding(x)
-        x = self.decoder(x, num_heads, 100, 0.1)
-        x = self.decoder(x, num_heads, 100, 0.1)
-        x = self.decoder(x, num_heads, 100, 0.1)
-        x = self.decoder(x, num_heads, 100, 0.1)
-        x = self.decoder(x, num_heads, 100, 0.1)
-        x = self.linear(x,24)
+    def forward(self, x):
+        seq_length = x.size(1)
+        mask = self.causal_mask[:seq_length, :seq_length]
+        tokens = self.embedding(x)
+        positions = self.positional_encoding.weight[:seq_length]
+        x = self.dropout(tokens + positions)
+        for layer in self.decode_layers:
+            x = layer(x, mask)
+        x = self.linear(x)
         return x
     
