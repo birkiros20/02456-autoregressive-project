@@ -8,10 +8,12 @@ class Classifier(nn.Module):
         self.pretrained = pretrained_model
         self.fc1 = nn.Linear(vocab_size, hidden_dim)
         self.fc2 = nn.Linear(hidden_dim, output_dim)
+        self.relu = nn.ReLU()
 
     def forward(self, x):
         x = self.pretrained(x)
         x = self.fc1(x)
+        x = self.relu(x)
         x = self.fc2(x)
         return x
 
