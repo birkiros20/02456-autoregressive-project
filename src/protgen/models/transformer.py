@@ -64,7 +64,7 @@ class Transformer(nn.Module):
         self.positional_encoding = nn.Embedding(129, d_model)
         self.dropout = nn.Dropout(dropout)
         self.decode_layers = nn.ModuleList([DecoderLayer(d_model, num_heads, d_ff, dropout) for _ in range(num_layers)])
-        self.causal_mask = torch.tril(torch.ones(129, 129, dtype=torch.bool)).to(device)
+        self.register_buffer("causal_mask", torch.tril(torch.ones(129, 129, dtype=torch.bool)), persistent=False)
 
     def forward(self, x):
         seq_length = x.size(1)

@@ -1,23 +1,34 @@
 import os
 import time
 import torch
+import matplotlib.pyplot as plt
 from torch import nn
 from protgen.models import attention, MultiHeadedAttention, PositionWiseFeedForward, DecoderLayer, Transformer
 from protgen.data import ProteinDataset, IGNORE_INDEX
 #from protgen.device import pick_device, device_batches, num_batches, dataloader_dml
 #from amd_loss import amd_loss, DmlAdam
+import matplotlib.pyplot as plt
 
 DEVICE_CHOICES = ("auto", "cuda", "dml", "cpu")
 
-USE_DEVICE = "cpu"
+USE_DEVICE = "cuda"
 
 if USE_DEVICE == "dml":
     from amd_loss import amd_loss, DmlAdam
     from protgen.device import pick_device, device_batches, num_batches, dataloader_dml
 
 
-if USE_DEVICE != "cpu":
+if USE_DEVICE == "dml":
     device = pick_device(USE_DEVICE)
+elif USE_DEVICE == "auto":
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+elif USE_DEVICE == "cuda":
+    if not torch.cuda.is_available():
+        raise RuntimeError(
+            f"CUDA is unavailable (PyTorch {torch.__version__}, compiled CUDA: {torch.version.cuda}). "
+            "Run uv sync to install the configured CUDA build and check nvidia-smi."
+        )
+    device = torch.device("cuda")
 else:
     device = torch.device("cpu")
 print("device:", device)
@@ -78,6 +89,8 @@ train_losses = []
 val_losses = []
 train_accuracies = []
 val_accuracies = []
+
+os.makedirs("runs", exist_ok=True)
 
 for epoch in range(num_epochs):
     model.train()
