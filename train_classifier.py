@@ -5,18 +5,16 @@ import matplotlib.pyplot as plt
 from torch import nn
 from protgen.models import attention, MultiHeadedAttention, PositionWiseFeedForward, DecoderLayer, Transformer
 from protgen.data import ProteinDataset, IGNORE_INDEX
-#from protgen.device import pick_device, device_batches, num_batches, dataloader_dml
-#from amd_loss import amd_loss, DmlAdam
 import matplotlib.pyplot as plt
 from protgen.models.classifier import Classifier
 
 DEVICE_CHOICES = ("auto", "cuda", "dml", "cpu")
 
-USE_DEVICE = "cuda"
+USE_DEVICE = "dml"
 
 if USE_DEVICE == "dml":
     from amd_loss import amd_loss, DmlAdam
-    from protgen.device import pick_device, device_batches, num_batches, dataloader_dml
+    from protgen.device import pick_device
 
 
 if USE_DEVICE == "dml":
@@ -55,15 +53,10 @@ batch_size = 128
 #get vocab size
 vocab_size = train_data.vocab_size
 
-if device.type == "dml":
-    train_x, train_y, val_x, val_y, test_x, test_y = dataloader_dml(train_data, val_data, test_data, device)
-#if not we just use the normal dataloader from pytorch
-else:
-    train_loader = torch.utils.data.DataLoader(train_data, batch_size=batch_size, shuffle=True)
-    val_loader = torch.utils.data.DataLoader(val_data, batch_size=batch_size, shuffle=False)
-    test_loader = torch.utils.data.DataLoader(test_data, batch_size=batch_size, shuffle=False)
-
-model = torch.load("runs/transformer_best.pt")
+# The normal DataLoader on every device: dataloader_dml returns next-token targets, not family labels.
+train_loader = torch.utils.data.DataLoader(train_data, batch_size=batch_size, shuffle=True)
+val_loader = torch.utils.data.DataLoader(val_data, batch_size=batch_size, shuffle=False)
+test_loader = torch.utils.data.DataLoader(test_data, batch_size=batch_size, shuffle=False)
 
 pretrained_model = Transformer(
     d_model=128,
@@ -76,7 +69,9 @@ pretrained_model = Transformer(
 )
 weights = torch.load(
     "runs/transformer_best.pt",
-    map_location=device.type,
+    # Load to the cpu: torch-directml 0.2.5 crashes restoring tensors to "privateuseone";
+    # model.to(device) below moves the weights to the GPU.
+    map_location="cpu",
     weights_only=True,
 )
 pretrained_model.load_state_dict(weights)
@@ -124,17 +119,14 @@ for epoch in range(num_epochs):
     train_loss = torch.zeros((), device=device)
     train_tokens = torch.zeros((), device=device)
     train_correct = torch.zeros((), device=device)
-    if device.type == "dml":
-        train_batches = device_batches(train_x, train_y, batch_size, shuffle=True)
-    else:
-        # These are recreated each epoch; a DataLoader-backed generator is exhausted after one pass.
-        train_batches = ((data, target) for data, _, target, _ in train_loader)
+    # Recreated each epoch; a DataLoader-backed generator is exhausted after one pass.
+    train_batches = ((data, target) for data, _, target, _ in train_loader)
     for data, target in train_batches:
       
         target = target[:, None].expand(-1, data.size(1)).clone()
 
 
-        valid_positions = data >= 3
+        valid_positions = data >= 2
         target[~valid_positions] = IGNORE_INDEX
 
         data, target = data.to(device), target.to(device)
@@ -156,15 +148,13 @@ for epoch in range(num_epochs):
     val_loss = torch.zeros((), device=device)
     val_tokens = torch.zeros((), device=device)
     val_correct = torch.zeros((), device=device)
-    if device.type == "dml":
-        val_batches = device_batches(val_x, val_y, batch_size)
-    else:
-        val_batches = ((data, target) for data, _, target, _ in val_loader)
+    val_batches = ((data, target) for data, _, target, _ in val_loader)
     with torch.no_grad():
         for data, target in val_batches:
             target = target[:, None].expand(-1, data.size(1)).clone()
 
-            valid_positions = data >= 3
+            # Only consider valid positions (i.e., positions with actual tokens)
+            valid_positions = data >= 2
             target[~valid_positions] = IGNORE_INDEX
             data, target = data.to(device), target.to(device)
             output = model(data)

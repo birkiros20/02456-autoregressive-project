@@ -5,13 +5,11 @@ import matplotlib.pyplot as plt
 from torch import nn
 from protgen.models import attention, MultiHeadedAttention, PositionWiseFeedForward, DecoderLayer, Transformer
 from protgen.data import ProteinDataset, IGNORE_INDEX
-#from protgen.device import pick_device, device_batches, num_batches, dataloader_dml
-#from amd_loss import amd_loss, DmlAdam
 import matplotlib.pyplot as plt
 
 DEVICE_CHOICES = ("auto", "cuda", "dml", "cpu")
 
-USE_DEVICE = "cuda"
+USE_DEVICE = "dml"
 
 if USE_DEVICE == "dml":
     from amd_loss import amd_loss, DmlAdam

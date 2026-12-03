@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 DEVICE_CHOICES = ("auto", "cuda", "dml", "cpu")
 
 
-USE_DEVICE = "cuda"
+USE_DEVICE = "dml"
 
 if USE_DEVICE == "dml":
     from amd_loss import amd_loss, DmlAdam
