@@ -1,0 +1,42 @@
+{
+  "sets": [
+    "real=results/eval/control_real",
+    "shuffled=results/eval/control_shuffled",
+    "mine=results/eval/results_length_70_input_1"
+  ],
+  "reference": null,
+  "out": "results/structure_comparison",
+  "panel_size": 25,
+  "panel_min_plddt": 70,
+  "diversity_sample": 50,
+  "min_length": 40,
+  "seed": 0,
+  "workers": 8,
+  "panel": [
+    "results/eval/control_real/pdb/real_53.pdb",
+    "results/eval/control_real/pdb/real_97.pdb",
+    "results/eval/control_real/pdb/real_57.pdb",
+    "results/eval/control_real/pdb/real_13.pdb",
+    "results/eval/control_real/pdb/real_39.pdb",
+    "results/eval/control_real/pdb/real_68.pdb",
+    "results/eval/control_real/pdb/real_65.pdb",
+    "results/eval/control_real/pdb/real_55.pdb",
+    "results/eval/control_real/pdb/real_43.pdb",
+    "results/eval/control_real/pdb/real_64.pdb",
+    "results/eval/control_real/pdb/real_5.pdb",
+    "results/eval/control_real/pdb/real_76.pdb",
+    "results/eval/control_real/pdb/real_33.pdb",
+    "results/eval/control_real/pdb/real_67.pdb",
+    "results/eval/control_real/pdb/real_24.pdb",
+    "results/eval/control_real/pdb/real_41.pdb",
+    "results/eval/control_real/pdb/real_86.pdb",
+    "results/eval/control_real/pdb/real_2.pdb",
+    "results/eval/control_real/pdb/real_80.pdb",
+    "results/eval/control_real/pdb/real_38.pdb",
+    "results/eval/control_real/pdb/real_70.pdb",
+    "results/eval/control_real/pdb/real_79.pdb",
+    "results/eval/control_real/pdb/real_25.pdb",
+    "results/eval/control_real/pdb/real_44.pdb",
+    "results/eval/control_real/pdb/real_83.pdb"
+  ]
+}
