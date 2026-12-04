@@ -55,12 +55,12 @@ class DecoderLayer(nn.Module):
         x = self.norm3(x + self.dropout(ff_output))
         return x
 
-
+#The CFG which is the transformer but have an additional label embedding taht is added to the input sequence
 class CFG(nn.Module):
     def __init__(self, d_model, num_heads, d_ff, dropout, num_layers, vocab_size, num_classes, device):
         super(CFG, self).__init__()
         self.num_classes = num_classes
-        self.null = num_classes - 1
+        self.null = num_classes - 1 # Define the null class
         self.linear = nn.Linear(d_model, vocab_size)
         self.embedding = nn.Embedding(vocab_size, d_model)
         self.label_embedding = nn.Embedding(num_classes + 1, d_model)

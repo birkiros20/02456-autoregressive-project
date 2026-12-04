@@ -1,22 +1,11 @@
-import os
 from pathlib import Path
-import time
 import torch
-import matplotlib.pyplot as plt
-from torch import nn
 import torch.nn.functional as F
-from torch.utils.data import DataLoader, Dataset, Subset, TensorDataset
 from protgen.models import attention, MultiHeadedAttention, PositionWiseFeedForward, DecoderLayer, Transformer, CFG
 from protgen.data import ProteinDataset, IGNORE_INDEX
-import matplotlib.pyplot as plt
-from protgen.models.classifier import Classifier
 from protgen.models.mlp import MLP
-from protgen.models.transformer import Transformer
-import numpy as np
 import pandas as pd
 
-
-#given a file with sequences
 
 data = ProteinDataset("data/test.csv")
 
@@ -60,8 +49,6 @@ for k in range(number_of_samples):
                   "Model_type":"MLP",})    
 
 #save the results to a CSV file
-import pandas as pd
-
 
 df = pd.DataFrame(rows)
 df.to_csv("results/sequences/results_MLP_length_input_{}.csv".format(end_of_input), index=False)

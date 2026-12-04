@@ -1,5 +1,4 @@
 import os
-import time
 import torch
 import matplotlib.pyplot as plt
 from torch import nn
@@ -7,34 +6,11 @@ from protgen.models import attention, MultiHeadedAttention, PositionWiseFeedForw
 from protgen.data import ProteinDataset, IGNORE_INDEX
 import matplotlib.pyplot as plt
 
-DEVICE_CHOICES = ("auto", "cuda", "dml", "cpu")
 
-USE_DEVICE = "dml"
-
-if USE_DEVICE == "dml":
-    from amd_loss import amd_loss, DmlAdam
-    from protgen.device import pick_device, device_batches, num_batches, dataloader_dml
-
-
-if USE_DEVICE == "dml":
-    device = pick_device(USE_DEVICE)
-elif USE_DEVICE == "auto":
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-elif USE_DEVICE == "cuda":
-    if not torch.cuda.is_available():
-        raise RuntimeError(
-            f"CUDA is unavailable (PyTorch {torch.__version__}, compiled CUDA: {torch.version.cuda}). "
-            "Run uv sync to install the configured CUDA build and check nvidia-smi."
-        )
+if torch.cuda.is_available():
     device = torch.device("cuda")
 else:
     device = torch.device("cpu")
-print("device:", device)
-
-if device.type not in ("cuda", "cpu"):
-    # For some reason DML just full utilizes all threads on the CPU, and since it runs on the gpu we can limit it to 1 thread
-    torch.set_num_threads(1)
-
 
 train_data = ProteinDataset("data/train.csv")
 val_data = ProteinDataset("data/val.csv")
@@ -52,13 +28,10 @@ batch_size = 128
 #get vocab size
 vocab_size = train_data.vocab_size
 
-if device.type == "dml":
-    train_x, train_y, val_x, val_y, test_x, test_y = dataloader_dml(train_data, val_data, test_data, device)
-#if not we just use the normal dataloader from pytorch
-else:
-    train_loader = torch.utils.data.DataLoader(train_data, batch_size=batch_size, shuffle=True)
-    val_loader = torch.utils.data.DataLoader(val_data, batch_size=batch_size, shuffle=False)
-    test_loader = torch.utils.data.DataLoader(test_data, batch_size=batch_size, shuffle=False)
+
+train_loader = torch.utils.data.DataLoader(train_data, batch_size=batch_size, shuffle=True)
+val_loader = torch.utils.data.DataLoader(val_data, batch_size=batch_size, shuffle=False)
+test_loader = torch.utils.data.DataLoader(test_data, batch_size=batch_size, shuffle=False)
 
 model = Transformer(d_model=128, num_heads=4, d_ff=256, dropout=0.1, num_layers=4,vocab_size=vocab_size, device=device)
 
@@ -67,21 +40,14 @@ model.to(device)
 lr = 0.001
 
 
-if device == torch.device("cuda") or device == torch.device("cpu"):
-    optimizer = torch.optim.Adam(model.parameters(),lr=lr)
-    cross_entropy = nn.CrossEntropyLoss(ignore_index=IGNORE_INDEX, reduction='mean')
-    def loss_function(output, target):
-        return cross_entropy(output.reshape(-1, output.size(-1)), target.reshape(-1))
-else:
-    optimizer = DmlAdam(model.parameters(),lr=lr)
-    loss_function = amd_loss
+optimizer = torch.optim.Adam(model.parameters(),lr=lr)
+cross_entropy = nn.CrossEntropyLoss(ignore_index=IGNORE_INDEX, reduction='mean')
+def loss_function(output, target):
+    return cross_entropy(output.reshape(-1, output.size(-1)), target.reshape(-1))
 
-print("Using optimizer:", type(optimizer).__name__)
-print("Using loss function:", loss_function.__name__)
 
 num_epochs = 100
 
-###lists for saving losses
 best_val_loss = float("inf")
 train_losses = []
 val_losses = []
@@ -95,11 +61,7 @@ for epoch in range(num_epochs):
     train_loss = torch.zeros((), device=device)
     train_tokens = torch.zeros((), device=device)
     train_correct = torch.zeros((), device=device)
-    if device.type == "dml":
-        train_batches = device_batches(train_x, train_y, batch_size, shuffle=True)
-    else:
-        # These are recreated each epoch; a DataLoader-backed generator is exhausted after one pass.
-        train_batches = ((data, target) for data, target, _, _ in train_loader)
+    train_batches = ((data, target) for data, target, _, _ in train_loader)
     for data, target in train_batches:
         data, target = data.to(device), target.to(device)
         optimizer.zero_grad()
@@ -119,10 +81,7 @@ for epoch in range(num_epochs):
     val_loss = torch.zeros((), device=device)
     val_tokens = torch.zeros((), device=device)
     val_correct = torch.zeros((), device=device)
-    if device.type == "dml":
-        val_batches = device_batches(val_x, val_y, batch_size)
-    else:
-        val_batches = ((data, target) for data, target, _, _ in val_loader)
+    val_batches = ((data, target) for data, target, _, _ in val_loader)
     with torch.no_grad():
         for data, target in val_batches:
             data, target = data.to(device), target.to(device)

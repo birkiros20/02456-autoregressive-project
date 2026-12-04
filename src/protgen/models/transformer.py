@@ -3,6 +3,9 @@ from torch import nn
 import torch
 import torch.nn.functional as F
 import math
+
+
+#The attention function from the 6.1 notebook
 def attention(query, key, value, mask=None, dropout=None):
     d_k = query.size(-1)
     scores = torch.matmul(query, key.transpose(-2, -1)) / math.sqrt(d_k)
@@ -13,6 +16,8 @@ def attention(query, key, value, mask=None, dropout=None):
         p_attn = dropout(p_attn)
     return torch.matmul(p_attn, value), p_attn
 
+
+#Multi-headed attention also from the 6.1 notebook 
 class MultiHeadedAttention(nn.Module):
     def __init__(self, h, d_model, dropout=0.1):
         super(MultiHeadedAttention, self).__init__()
@@ -29,6 +34,8 @@ class MultiHeadedAttention(nn.Module):
         x = x.transpose(1, 2).contiguous().view(nbatches, -1, self.h * self.d_k)
         return self.linears[-1](x)
 
+
+#Simple feed forward network
 class PositionWiseFeedForward(nn.Module):
     def __init__(self, d_model, d_ff):
         super(PositionWiseFeedForward, self).__init__()
@@ -39,6 +46,8 @@ class PositionWiseFeedForward(nn.Module):
     def forward(self, x):
         return self.fc2(self.relu(self.fc1(x)))
 
+
+#Decoder layer that combines the multi-headed attention and feed forward network with layer normalization and dropout
 class DecoderLayer(nn.Module):
     def __init__(self, d_model, num_heads, d_ff, dropout):
         super(DecoderLayer, self).__init__()
@@ -55,7 +64,7 @@ class DecoderLayer(nn.Module):
         x = self.norm3(x + self.dropout(ff_output))
         return x
 
-
+#The full transformer model that combines the decoder layers, embedding, positional encoding and linear output also a mask
 class Transformer(nn.Module):
     def __init__(self, d_model, num_heads, d_ff, dropout, num_layers, vocab_size, device):
         super(Transformer, self).__init__()
@@ -64,7 +73,7 @@ class Transformer(nn.Module):
         self.positional_encoding = nn.Embedding(129, d_model)
         self.dropout = nn.Dropout(dropout)
         self.decode_layers = nn.ModuleList([DecoderLayer(d_model, num_heads, d_ff, dropout) for _ in range(num_layers)])
-        self.causal_mask = torch.tril(torch.ones(129, 129, dtype=torch.bool)).to(device)
+        self.causal_mask = torch.tril(torch.ones(129, 129, dtype=torch.bool)).to(device) #Triangular mask that prevents the model from seeing the future while training
 
     def forward(self, x):
         seq_length = x.size(1)

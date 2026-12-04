@@ -1,20 +1,11 @@
-import os
-import time
 import torch
-import matplotlib.pyplot as plt
-from torch import nn
 import torch.nn.functional as F
-from torch.utils.data import DataLoader, Dataset, Subset, TensorDataset
 from protgen.models import attention, MultiHeadedAttention, PositionWiseFeedForward, DecoderLayer, Transformer
 from protgen.data import ProteinDataset, IGNORE_INDEX
-import matplotlib.pyplot as plt
 from protgen.models.classifier import Classifier
-from protgen.models.mlp import MLP
 from protgen.models.transformer import Transformer
-import numpy as np
+import pandas as pd
 
-
-#given a file with sequences
 
 data = ProteinDataset("data/test.csv")
 
@@ -97,7 +88,6 @@ for k in range(100):
                   "guidance_lambda":lambdas,
                   "predicted_class": probs_classifier.argmax().item(),
                   "target_probability":probs_classifier[original_class].item()})    
-import pandas as pd
 
 df = pd.DataFrame(rows)
 df.to_csv("results/sequences/results_Classifier_length_input_{}.csv".format(end_of_input), index=False)

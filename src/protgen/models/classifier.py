@@ -2,6 +2,8 @@ import torch
 from torch import nn
 from protgen.models.transformer import Transformer
 
+
+#A simple classifier which takes the transformer and add a head of linear layers on top
 class Classifier(nn.Module):
     def __init__(self, pretrained_model, hidden_dim, output_dim, vocab_size):
         super(Classifier, self).__init__()

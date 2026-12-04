@@ -1,6 +1,6 @@
-import torch
 from torch import nn
 
+#Very simple MLP with embedding layer
 class MLP(nn.Module):
     def __init__(self, sequence_length, num_classes):
         super(MLP, self).__init__()

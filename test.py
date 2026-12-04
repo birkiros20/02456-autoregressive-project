@@ -1,15 +1,9 @@
-import os
-import time
 import torch
-import matplotlib.pyplot as plt
 from torch import nn
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, Dataset, Subset, TensorDataset
 from protgen.models import attention, MultiHeadedAttention, PositionWiseFeedForward, DecoderLayer, Transformer
 from protgen.data import ProteinDataset, IGNORE_INDEX
-#from protgen.device import pick_device, device_batches, num_batches, dataloader_dml
-#from amd_loss import amd_loss, DmlAdam
-import matplotlib.pyplot as plt
 from protgen.models.classifier import Classifier
 from protgen.models.mlp import MLP
 from protgen.models.transformer import Transformer
@@ -26,25 +20,19 @@ sequence_length = 3
 #Get the pad id so that we can use it to only 
 PAD_ID = test_data.vocab["<PAD>"]
 
-def make_windows(dataset):
+def make_input_sequences(dataset):
     tokens, targets = dataset.tokens, dataset.tokens_shifted
     #we need to pad from the left beacause if not the model would never learn the beginning of the sequneces, this isn't really needed unless we wanted to generate from scratch etc, this however makes it so that the prediction lines up with the correct target without shifting etc.
     padded = F.pad(tokens, (sequence_length - 1, 0), value=PAD_ID) # add padding on the left side of size sequence_length - 1 (2)
-    windows = padded.unfold(1, sequence_length, 1)  # (N, max_length, sequence_length) # unfold into windows of size sequence_length with a stride of 1, giving us a tensor of shape (N, max_length, sequence_length)
-    return TensorDataset(windows, targets) # return as a dataset
+    inputs = padded.unfold(1, sequence_length, 1)  #unfold is (dim, size, step) so we divide into 3 wide slices
+    return TensorDataset(inputs, targets) 
 
-test_data_new = make_windows(test_data)
-print("shape of sequences: ", test_data_new.tensors[0].shape)
-print("shape of label: ", test_data_new.tensors[1].shape)
-
-#Large batch size since model is small and we care about speed
+test_data_new = make_input_sequences(test_data)
 
 batch_size = 512
 
 test_loader = DataLoader(test_data_new, batch_size=batch_size, shuffle=False)
-#test_loader = torch.utils.data.DataLoader(test_data, batch_size=128, shuffle=False)
 
-#model_mlp = torch.load("runs/mlp_best.pt")
 
 model_mlp = MLP(
     sequence_length=3,
@@ -70,12 +58,11 @@ with torch.no_grad():
         test_correct += ((predictions == target) & (target != IGNORE_INDEX)).sum()
 test_loss = (test_loss / test_tokens ).item()
 test_accuracy = (test_correct / test_tokens).item()
-#print(test_loss, test_accuracy)
 print(f"MLP test loss: {test_loss:.4f} | "f"MLP test Acc: {test_accuracy:.2%}")
 
 ###TRANSFORMER TESTING
 
-test_loader = torch.utils.data.DataLoader(test_data, batch_size=batch_size, shuffle=False)
+test_loader = DataLoader(test_data, batch_size=batch_size, shuffle=False)
 
 model_transformer = Transformer(
     d_model=128,
@@ -106,7 +93,6 @@ with torch.no_grad():
         test_correct += ((predictions == target) & (target != IGNORE_INDEX)).sum()
 test_loss = (test_loss / test_tokens ).item()
 test_accuracy = (test_correct / test_tokens).item()
-#print(test_loss, test_accuracy)
 print(f"Transformer test loss: {test_loss:.4f} | "f"Transformer test Acc: {test_accuracy:.2%}")
 
 
@@ -145,14 +131,11 @@ with torch.no_grad():
         test_correct += ((predictions == target) & (target != IGNORE_INDEX)).sum()
 test_loss = (test_loss / test_tokens ).item()
 test_accuracy = (test_correct / test_tokens).item()
-#print(test_loss, test_accuracy)
 print(f"Classifier test loss: {test_loss:.4f} | "f"Classifier test Acc: {test_accuracy:.2%}")
 
 
 ### TRANSFORMER ACCURACY OVER DIFFERENT PARTS OF THE SEQUENCE
 
-# Reload the Transformer checkpoint because the classifier shares
-# model_transformer and loading classifier weights can overwrite it.
 weights = torch.load(
     "runs/transformer_best.pt",
     map_location=device,
