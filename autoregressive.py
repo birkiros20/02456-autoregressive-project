@@ -35,19 +35,20 @@ classifier.load_state_dict(torch.load("runs/classifier_best.pt", map_location=to
 classifier.eval()
 
 number_of_samples = int(len(data))
+rows = []
 
 
 #Single token prediction
 #test on a subsample atm
-for k in range(2):
+for k in range(100):
     test_tensor = data[k]
     print(f"Testing on sample {k+1}/{number_of_samples}")
     x = test_tensor[0].unsqueeze(0).flatten().to(device)
     y = test_tensor[2].unsqueeze(0).to(device)
     length = test_tensor[3] 
-    lambdas = 3
-    end_of_input = 10
-    number_of_predictions = 4
+    lambdas = 2
+    end_of_input = 1
+    number_of_predictions = 70
     input = x[:end_of_input]
     print(input)
 
@@ -68,26 +69,35 @@ for k in range(2):
         stack_probs = torch.stack(full_probs, dim = 1)
         original_class = int(y)
         probability = stack_probs[original_class, :]
-        most_likely_token = torch.argmax(probability)+2
-        input = torch.cat((input, most_likely_token.unsqueeze(0)), dim=0)
+        probbability_softmax = F.softmax(probability, dim=-1)
+        sampled_token = torch.multinomial(probbability_softmax, num_samples=1)
+        most_likely_token = sampled_token + 2
+        input = torch.cat((input, most_likely_token), dim=0)
 
 
     decoded_prediction = data.decode(input) 
     sequence = test_tensor[0].unsqueeze(0).flatten().to(device)
     sequence = sequence[:end_of_input+number_of_predictions]
     decoded_sequence = data.decode(sequence)
-
-    #print(f"Decoded sequence: {decoded_sequence}")
-    #print(f"Decoded prediction: {decoded_prediction}")
-
-    #remove the input part of the sequence from the decoded sequence
     decoded_sequence = decoded_sequence[end_of_input:]
-    decoded_prediction = decoded_prediction[end_of_input:]
+    decoded_prediction = decoded_prediction
 
-    #get accuracy of prediction
+    
     correct_predictions = sum(1 for a, b in zip(decoded_sequence, decoded_prediction) if a == b)
-    #total predictions
     total_predictions = len(decoded_sequence)
     accuracy = correct_predictions / total_predictions
+    #print(f"Accuracy of prediction: {accuracy:.2%}")
 
-    print(f"Accuracy of prediction: {accuracy:.2%}")
+    family_id = y.item()
+    rows.append({
+                 "sequence":decoded_prediction,
+                  "target_family":family_id,
+                  "length":70,
+                  "Model_type":"Classifier",
+                  "guidance_lambda":lambdas,
+                  "predicted_class": probs_classifier.argmax().item(),
+                  "target_probability":probs_classifier[original_class].item()})    
+import pandas as pd
+
+df = pd.DataFrame(rows)
+df.to_csv("results/sequences/results_Classifier_length_input_{}.csv".format(end_of_input), index=False)

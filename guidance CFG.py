@@ -34,7 +34,7 @@ number_of_samples = int(len(data))
 true_positives = np.zeros(129)
 number_of_positions = np.zeros(129)
 
-for k in range(20):
+for k in range(200):
     test_tensor = data[k]
     print(f"Testing on sample {k+1}/{number_of_samples}")
     x = test_tensor[0].unsqueeze(0).flatten().to(device)
@@ -69,8 +69,8 @@ for k in range(20):
 valid_positions = number_of_positions > 0
 accuracy = true_positives[valid_positions] / number_of_positions[valid_positions]
 
-print(f"Accuracy: {accuracy}")
+#print(f"Accuracy: {accuracy}")
 
 total_accuracy = np.sum(true_positives) / np.sum(number_of_positions)
-print(f"Total accuracy: {total_accuracy:.4f}")
+#print(f"Total accuracy: {total_accuracy:.4f}")
 
